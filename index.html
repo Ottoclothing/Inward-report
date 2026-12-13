@@ -180,6 +180,14 @@ td input{width:100%;min-width:90px}.steps li{margin:6px 0}.drop{border:2px dashe
 .canvas{position:relative;height:290px}
 
 th{cursor:pointer;user-select:none;white-space:nowrap}th::after{content:attr(data-s);font-size:10px}
+#app thead th:not([data-s])::after,#app thead th[data-s=""]::after{content:' ⇅';opacity:.4}
+#app thead th:hover{filter:brightness(.94)}
+.sbox{position:relative;display:inline-block}.sbox input{padding-right:26px;min-width:240px}
+.sbox .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:2px 5px}
+.sbox .x.hidden{display:none}
+.cnt{font-size:12px;color:var(--muted)}
+.cb-pan.fx{position:fixed;margin:0}.cb-pan .none{color:var(--muted);cursor:default!important;font-style:italic}
+.cb-pan .none:hover{background:none!important}
 .cb{position:relative;display:inline-block}.cb-btn{min-width:130px;max-width:240px;padding:5px 26px 5px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
 .cb-btn::after{content:'▾';position:absolute;right:8px;color:var(--muted)}
 .cb-pan{position:absolute;z-index:60;top:100%;left:0;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;margin-top:3px}
@@ -291,26 +299,27 @@ function expGroup(){const W=XLSX.utils.book_new(),X=new Set(S.gx.map(g=>U(g[0])+
  XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Section','Dept','Brand','Rev Sec','Rev Dept','Rev Brand','Name','New?'],...[...GM.entries()].map(([k,g])=>{const p=k.split('|');return[...p,g.rs,g.rd,g.rb,NM.get(U(g.rs)+'|'+U(g.rd))||'',X.has(k)?'NEW':'']})]),'Grouping');
  XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Rev Sec','Rev Dept','Name'],...[...NM.entries()].map(([k,n])=>[...k.split('|'),n])]),'Names');XLSX.writeFile(W,'Grouping_updated.xlsx')}
 
-function vSeason(){const sc=seasonCodes();return `<div class="card"><h2>Seasons <small class="note">first 2 letters of DESIGN = season code · new codes are highlighted · cut-off date drives all calculations</small></h2><div class="tbl-tools"><input id="sq" placeholder="Search season…" oninput="sfilter()"></div><div class="tbl-wrap"><table id="st2"><thead><tr><th>Code</th><th class="num">PO qty</th><th>Latest order</th><th>Season name</th><th>Year</th><th>Cut-off date</th><th>Status</th></tr></thead><tbody>${sc.map(s=>{const d=S.seasons[s.c]||{},nw=!S.seasons[s.c];return `<tr class="${nw?'row-new':''}"><td><b>${s.c}</b></td><td class="num">${fmt(s.qty)}</td><td>${dd(s.d)}</td><td><input id="sn_${s.c}" value="${esc(d.name||'')}" placeholder="e.g. Summer" onchange="saveS('${s.c}')"></td><td><input id="sy_${s.c}" value="${esc(d.year||'')}" placeholder="2026" style="min-width:60px" onchange="saveS('${s.c}')"></td><td><input type="date" id="sc_${s.c}" value="${d.cut?new Date(d.cut-1e5).toISOString().slice(0,10):''}" onchange="saveS('${s.c}')"></td><td>${nw?'<span class="pill warn">New</span>':'<span class="pill good">Set</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
+function vSeason(){const sc=seasonCodes();return `<div class="card"><h2>Seasons <small class="note">first 2 letters of DESIGN = season code · new codes are highlighted · cut-off date drives all calculations</small></h2><div class="tbl-tools"><span class="sbox"><input id="sq" placeholder="Search season (code / name / year / status)…" value="${esc(S.sq||'')}" oninput="sfilter()"><button class="x ${S.sq?'':'hidden'}" id="sqx" title="Clear" onclick="$('#sq').value='';sfilter();$('#sq').focus()">×</button></span><span class="cnt" id="sqc"></span></div><div class="tbl-wrap"><table id="st2"><thead><tr><th>Code</th><th class="num">PO qty</th><th>Latest order</th><th>Season name</th><th>Year</th><th>Cut-off date</th><th>Status</th></tr></thead><tbody>${sc.map(s=>{const d=S.seasons[s.c]||{},nw=!S.seasons[s.c];return `<tr class="${nw?'row-new':''}"><td><b>${s.c}</b></td><td class="num">${fmt(s.qty)}</td><td>${dd(s.d)}</td><td><input id="sn_${s.c}" value="${esc(d.name||'')}" placeholder="e.g. Summer" onchange="saveS('${s.c}')"></td><td><input id="sy_${s.c}" value="${esc(d.year||'')}" placeholder="2026" style="min-width:60px" onchange="saveS('${s.c}')"></td><td><input type="date" id="sc_${s.c}" value="${d.cut?new Date(d.cut-1e5).toISOString().slice(0,10):''}" onchange="saveS('${s.c}')"></td><td>${nw?'<span class="pill warn">New</span>':'<span class="pill good">Set</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
 async function saveS(c){const n=$('#sn_'+c).value.trim(),y=$('#sy_'+c).value.trim(),d=$('#sc_'+c).value;if(!n||!y){return}S.seasons[c]={name:n,year:y,cut:d?new Date(d+'T23:59:59').getTime():0};await kvSet('seasons',S.seasons);build();render()}
 
 function dimRows(){const D=S.D;return agg(flt({season:D.season,rs:'',rd:'',rb:''}),DIMS[D.dim][1])}
 function vDownload(){if(!units.length)return `<div class="card empty">Upload data first (Workflow).</div>`;const D=S.D,rows=dimRows();if(!D.vals)D.vals=rows.map(r=>r.k);
  return `<div class="card"><h2>1 · Choose</h2><div class="filters inline"><label><b>Season</b> ${sel('ds',sOpts(),D.season,"S.D.season=this.value;S.D.vals=null;render()",['ALL','All seasons'])}</label><label><b>Rows by</b> ${sel('dm',Object.entries(DIMS).map(([k,v])=>[k,v[0]]),D.dim,"S.D.dim=this.value;S.D.vals=null;render()")}</label></div>
- <p><b>Rows</b> <a class="link" href="#" onclick="S.D.vals=dimRows().map(r=>r.k);render();return false">all</a> · <a class="link" href="#" onclick="S.D.vals=[];render();return false">none</a></p><div class="vals">${rows.map(r=>`<label><input type="checkbox" ${D.vals.includes(r.k)?'checked':''} onchange="tv(this,'${esc(r.k).replace(/'/g,"\\'")}')">${esc(r.k)}</label>`).join('')}</div>
+ <p><b>Rows</b> <a class="link" href="#" onclick="S.D.vals=dimRows().map(r=>r.k);render();return false">all</a> · <a class="link" href="#" onclick="S.D.vals=[];render();return false">none</a></p><p><span class="sbox"><input id="vq" placeholder="Search rows…" value="${esc(S.vq||'')}" oninput="vfilter()"></span></p><div class="vals">${rows.map(r=>`<label><input type="checkbox" ${D.vals.includes(r.k)?'checked':''} onchange="tv(this,'${esc(r.k).replace(/'/g,"\\'")}')">${esc(r.k)}</label>`).join('')}</div>
  <p><b>Columns</b></p><div class="cols">${COLS.map(c=>`<label><input type="checkbox" ${D.cols.includes(c[0])?'checked':''} onchange="tc(this,'${c[0]}')">${c[1]}</label>`).join('')}</div></div>
  <div class="card"><h2>2 · Download</h2><div class="dl"><button class="btn primary" onclick="exp('xlsx')">Excel (with workings)</button><button class="btn primary" onclick="exp('pdf')">PDF</button><button class="btn primary" onclick="exp('ppt')">PowerPoint</button></div><p class="note">Excel contains Summary (SUMIFS), Orders (VLOOKUP / SUMIFS mapping), PO, GRC, Grouping and Names sheets – the same working used in this report.</p></div>`}
+function vfilter(){const e=$('#vq');if(!e)return;S.vq=e.value;const q=U(e.value);document.querySelectorAll('.vals label').forEach(l=>l.style.display=U(l.textContent).includes(q)?'':'none')}
 function tv(e,k){const v=S.D.vals;e.checked?v.push(k):S.D.vals=v.filter(x=>x!==k)}
 function tc(e,k){const v=S.D.cols;e.checked?v.push(k):S.D.cols=v.filter(x=>x!==k)}
 function exportTable(){const D=S.D,cs=COLS.filter(c=>D.cols.includes(c[0])),rows=dimRows().filter(r=>D.vals.includes(r.k));
  const val=(r,c)=>c==='fill'?pc(r.fill):c==='ld'?num(r.ld,1):fmt(r[c]);
  return{head:[DIMS[D.dim][0],...cs.map(c=>c[1])],body:rows.map(r=>[r.k,...cs.map(c=>val(r,c[0]))]),rows,cs}}
 function exp(t){try{const E=exportTable(),ttl='Vendor Wise Inward Report – '+DIMS[S.D.dim][0]+' wise'+(S.D.season==='ALL'?'':' – '+sl(S.D.season));
- if(t==='pdf'){const d=new jspdf.jsPDF('l','mm','a4');d.setFontSize(14);d.text('Otto Clothing Pvt Ltd – '+ttl,14,14);d.autoTable({head:[E.head],body:E.body,startY:20,headStyles:{fillColor:[248,165,26],textColor:[11,32,20]},styles:{fontSize:8}});d.save('PO_GRC_LeadTime.pdf')}
+ if(t==='pdf'){const d=new jspdf.jsPDF('l','mm','a4');d.setFontSize(14);d.text('Otto Clothing Pvt Ltd – '+ttl,14,14);d.autoTable({head:[E.head],body:E.body,startY:20,headStyles:{fillColor:[248,165,26],textColor:[11,32,20]},styles:{fontSize:8}});d.save('Vendor_Wise_Inward_Report.pdf')}
  else if(t==='ppt'){const p=new PptxGenJS();p.layout='LAYOUT_WIDE';let s=p.addSlide();s.addText('Otto Clothing Pvt Ltd',{x:.5,y:2,w:12,fontSize:32,bold:true,color:'0B2014',fontFace:'Cambria'});s.addText(ttl,{x:.5,y:3,w:12,fontSize:20,color:'5F6B7A'});
   s=p.addSlide();s.addText('Requirement vs Received',{x:.5,y:.3,fontSize:20,bold:true,color:'0B2014'});const top=E.rows.slice(0,12);s.addChart(p.charts.BAR,[{name:'Requirement',labels:top.map(r=>r.k),values:top.map(r=>Math.round(r.qty))},{name:'Received',labels:top.map(r=>r.k),values:top.map(r=>Math.round(r.recv))}],{x:.5,y:1,w:12,h:5.8,barDir:'col',chartColors:['E08A00','3A8A5C'],showLegend:true});
   for(let i=0;i<E.body.length;i+=12){s=p.addSlide();s.addText(ttl,{x:.5,y:.3,fontSize:18,bold:true,color:'0B2014'});s.addTable([E.head.map(h=>({text:h,options:{bold:true,fill:{color:'F8A51A'},color:'0B2014'}})),...E.body.slice(i,i+12)],{x:.5,y:1,w:12,fontSize:11,border:{type:'solid',color:'ECEEEF',pt:.5}})}
-  p.writeFile({fileName:'PO_GRC_LeadTime.pptx'})}
+  p.writeFile({fileName:'Vendor_Wise_Inward_Report.pptx'})}
  else xl(E)}catch(e){alert('Export failed: '+e.message)}}
 function xl(E){const W=XLSX.utils.book_new(),D=S.D,add=(n,r)=>XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet(r,{cellDates:true}),n),dt=m=>new Date(m),
  key=(o,c,s,d,b)=>o+'|'+c+'|'+U(s)+'|'+U(d)+'|'+U(b),us=flt({season:D.season,rs:'',rd:'',rb:''}),n=us.length,col={name:'J',brand:'I',rs:'G',rd:'H'}[D.dim];
@@ -332,7 +341,7 @@ function xl(E){const W=XLSX.utils.book_new(),D=S.D,add=(n,r)=>XLSX.utils.book_ap
  mk('GRC',[['ORDER_NO','Entry Date','Signed Qty'],...S.grc.map(g=>[g[0],dt(g[1]),g[2]])]);
  mk('Grouping',[['Key','Section','Dept','Brand','Rev Sec','Rev Dept','Rev Brand'],...[...GM.entries()].map(([k,g])=>[k,...k.split('|'),g.rs,g.rd,g.rb])]);
  mk('Names',[['Key','Rev Sec','Rev Dept','Name'],...[...NM.entries()].map(([k,v])=>[k,...k.split('|'),v])]);
- XLSX.writeFile(W2,'PO_GRC_LeadTime_Workings.xlsx',{cellDates:true})}
+ XLSX.writeFile(W2,'Vendor_Wise_Inward_Report_Workings.xlsx',{cellDates:true})}
 
 async function refresh(){const ok=await syncSheets();render()}
 function vWorkflow(){const m=S.meta,sheetCard=`<div class="card"><h2>Google Sheets (automatic)</h2><p>PO and GRC are read directly from your Drive Google Sheets every time this page opens. Just paste / replace data in the sheets – no upload needed.</p><div class="dl"><a class="btn primary" target="_blank" href="https://docs.google.com/spreadsheets/d/'+SHEETS.po+'/edit">Open PO sheet</a><a class="btn primary" target="_blank" href="https://docs.google.com/spreadsheets/d/'+SHEETS.grc+'/edit">Open GRC sheet</a><button class="btn" onclick="refresh()">Refresh now</button></div>${S.syncErr?`<p class="status error">${esc(S.syncErr)}</p>`:`<p class="note">Last read: ${dd(S.meta.poAt)} · PO ${fmt(S.po.length)} lines · GRC ${fmt(S.grc.length)} lines</p>`}</div>`,card=(k,l,extra)=>`<div class="drop"><b>${l}</b> <span class="note">${k==='po'?`${fmt(S.po.length)} lines · ${ORD} orders · updated ${dd(m.poAt)}`:`${fmt(S.grc.length)} lines · updated ${dd(m.grcAt)}`}</span><br>${extra}<input type="file" accept=".xlsx,.xls,.csv" onchange="upload('${k}',this)"></div>`;
@@ -360,20 +369,33 @@ function applySort(t,key){const st=S.sortSt[key];if(!st||!t.tBodies[0])return;co
  for(const r of[...tb.rows]){if(r.classList.contains('total'))T.push(r);else if(r.classList.contains('sub')&&G.length)G[G.length-1].push(r);else G.push([r])}
  const val=g=>{const v=cellV(g[0].cells[st.c]||g[0].cells[0]),n=parseFloat(v.replace(/[,%₹]/g,''));return{v,n:/^[-\d.,%\s]+$/.test(v)&&isFinite(n)?n:null}};
  G.sort((a,b)=>{const x=val(a),y=val(b);return(x.n!=null&&y.n!=null?x.n-y.n:x.v.localeCompare(y.v,undefined,{numeric:true,sensitivity:'base'}))*st.d});
- [...G.flat(),...T].forEach(r=>tb.appendChild(r));[...t.tHead.rows[0].cells].forEach((h,i)=>h.dataset.s=i===st.c?(st.d===1?' ▲':' ▼'):'')}
+ [...G.flat(),...T].forEach(r=>tb.appendChild(r));[...t.tHead.rows[0].cells].forEach((h,i)=>h.dataset.s=i===st.c?(h.classList.contains('num')?(st.d===1?' ▲ Low→High':' ▼ High→Low'):(st.d===1?' ▲ A→Z':' ▼ Z→A')):'')}
 const tkey=(t,i)=>S.view+'|'+S.tab+'|'+S.sd+'|'+i;
-function post(){document.querySelectorAll('#app table').forEach((t,i)=>applySort(t,tkey(t,i)));enhance()}
+function post(){document.querySelectorAll('#app table').forEach((t,i)=>applySort(t,tkey(t,i)));
+ document.querySelectorAll('#app thead th').forEach(h=>h.title='Click: A→Z · click again: Z→A');
+ enhance();if(S.view==='season')sfilter();if(S.view==='download')vfilter()}
 document.addEventListener('click',e=>{document.querySelectorAll('.cb-pan').forEach(x=>x.classList.add('hidden'));const th=e.target.closest('#app th');if(!th||!th.closest('table').tHead)return;
  const t=th.closest('table'),i=[...document.querySelectorAll('#app table')].indexOf(t),c=[...th.parentNode.children].indexOf(th),k=tkey(t,i),cur=S.sortSt[k];S.sortSt[k]={c,d:cur&&cur.c===c&&cur.d===1?-1:1};applySort(t,k)});
 function enhance(){document.querySelectorAll('#app select').forEach(s=>{if(s.dataset.e)return;s.dataset.e=1;s.style.display='none';
  const w=document.createElement('span');w.className='cb';const b=document.createElement('button');b.type='button';b.className='cb-btn';
  b.textContent=s.options[s.selectedIndex]?s.options[s.selectedIndex].text:'';
  const p=document.createElement('div');p.className='cb-pan hidden';const q=document.createElement('input');q.placeholder='Search…';const l=document.createElement('div');p.append(q,l);
- const fill=()=>{const t=q.value.toLowerCase();l.innerHTML='';[...s.options].forEach(o=>{if(o.text.toLowerCase().includes(t)){const d=document.createElement('div');d.textContent=o.text;if(o.value===s.value)d.className='on';d.onclick=()=>{s.value=o.value;p.classList.add('hidden');b.textContent=o.text;s.dispatchEvent(new Event('change'))};l.appendChild(d)}})};
+ const fill=()=>{const t=q.value.toLowerCase();l.innerHTML='';[...s.options].forEach(o=>{if((o.text+' '+o.value).toLowerCase().includes(t)){const d=document.createElement('div');d.textContent=o.text;if(o.value===s.value)d.className='on';d.onclick=()=>{s.value=o.value;p.classList.add('hidden');b.textContent=o.text;s.dispatchEvent(new Event('change'))};l.appendChild(d)}});if(!l.firstChild){const d=document.createElement('div');d.className='none';d.textContent='No match';l.appendChild(d)}};
  b.onclick=e=>{e.stopPropagation();document.querySelectorAll('.cb-pan').forEach(x=>x!==p&&x.classList.add('hidden'));p.classList.toggle('hidden');q.value='';fill();q.focus()};
- q.onclick=e=>e.stopPropagation();q.oninput=fill;q.onkeydown=e=>{if(e.key==='Enter'&&l.firstChild)l.firstChild.click()};
- w.append(b,p);s.after(w)})}
-function sfilter(){const q=U($('#sq').value);document.querySelectorAll('#st2 tbody tr').forEach(r=>{const x=[...r.cells].map(cellV).join(' ');r.style.display=U(x).includes(q)?'':'none'})}
+ q.onclick=e=>e.stopPropagation();q.oninput=fill;q.onkeydown=e=>{if(e.key==='Enter'&&l.firstChild&&l.firstChild.className!=='none')l.firstChild.click();if(e.key==='Escape')p.classList.add('hidden')};
+ w.append(b,p);s.after(w)});
+ document.querySelectorAll('body > .cb-pan.fx').forEach(x=>x.remove());
+ document.querySelectorAll('#app input[list]').forEach(i=>{if(i.dataset.e)return;i.dataset.e=1;const dl=document.getElementById(i.getAttribute('list'));if(!dl)return;
+  i.removeAttribute('list');i.autocomplete='off';const p=document.createElement('div');p.className='cb-pan fx hidden';const l=document.createElement('div');p.append(l);document.body.append(p);
+  const show=()=>{const t=i.value.trim().toLowerCase();l.innerHTML='';[...dl.options].forEach(o=>{if(o.value.toLowerCase().includes(t)){const d=document.createElement('div');d.textContent=o.value;if(o.value===i.value)d.className='on';d.onmousedown=e=>{e.preventDefault();i.value=o.value;p.classList.add('hidden');i.dispatchEvent(new Event('change'))};l.appendChild(d)}});
+   if(!l.firstChild){p.classList.add('hidden');return}
+   const r=i.getBoundingClientRect();p.style.left=r.left+'px';p.style.top=r.bottom+2+'px';p.style.minWidth=Math.max(r.width,200)+'px';
+   document.querySelectorAll('.cb-pan').forEach(x=>x!==p&&x.classList.add('hidden'));p.classList.remove('hidden')};
+  i.addEventListener('focus',show);i.addEventListener('input',show);i.addEventListener('click',e=>{e.stopPropagation();show()});
+  i.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab')p.classList.add('hidden')});i.addEventListener('blur',()=>setTimeout(()=>p.classList.add('hidden'),120))})}
+window.addEventListener('scroll',()=>document.querySelectorAll('.cb-pan.fx').forEach(x=>x.classList.add('hidden')),true);
+function sfilter(){const e=$('#sq');if(!e)return;S.sq=e.value;const q=U(e.value);let n=0,m=0;document.querySelectorAll('#st2 tbody tr').forEach(r=>{m++;const x=[...r.cells].map(cellV).join(' ');const ok=U(x).includes(q);r.style.display=ok?'':'none';if(ok)n++});
+ const c=$('#sqc');if(c)c.textContent=q?(n?n+' of '+m+' seasons':'No season found'):m+' seasons';const x=$('#sqx');if(x)x.classList.toggle('hidden',!e.value)}
 const stat=m=>{const e=$('#st');if(e)e.textContent=m};
 async function readX(f){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null})}
 const dm=v=>v instanceof Date?v.getTime():v?new Date(v).getTime()||0:0;
@@ -382,7 +404,7 @@ async function upload(k,el){const f=el.files[0];if(!f)return;stat('Reading '+f.n
  else{const n=rows.filter(r=>r.ORDER_NO).map(r=>[String(r.ORDER_NO).trim(),dm(r.ENTRY_DATE),(U(r.ENTRYTYPE)==='RETURN'?-1:1)*(+r.ENTRY_QTY||0)]);if(!n.length)throw Error('No ORDER_NO rows found');
   S.grc=$('#gm').value==='merge'?S.grc.filter(l=>!new Set(n.map(x=>x[0])).has(l[0])).concat(n):n;S.meta.grcAt=Date.now();await kvSet('grc',S.grc)}
  await kvSet('meta',S.meta);build();render();stat('Loaded '+rows.length+' rows from '+f.name)}catch(e){stat('Error: '+e.message)}}
-function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({po:S.po,grc:S.grc,gx:S.gx,nx:S.nx,seasons:S.seasons,meta:S.meta})]));a.download='po_grc_backup.json';a.click()}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({po:S.po,grc:S.grc,gx:S.gx,nx:S.nx,seasons:S.seasons,meta:S.meta})]));a.download='vendor_wise_inward_report_backup.json';a.click()}
 async function restore(el){const f=el.files[0];if(!f)return;const d=JSON.parse(await f.text());for(const k of['po','grc','gx','nx','seasons','meta']){S[k]=d[k]||S[k];await kvSet(k,S[k])}build();render()}
 async function wipe(){if(!confirm('Delete all stored PO, GRC, added groupings and seasons?'))return;for(const k of['po','grc','gx','nx','seasons','meta']){S[k]=Array.isArray(S[k])?[]:{};await kvSet(k,S[k])}build();render()}
 (async()=>{for(const k of['po','grc','gx','nx','seasons','meta']){const v=await kvGet(k);if(v)S[k]=v}
