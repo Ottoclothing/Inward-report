@@ -135,6 +135,10 @@ g:hover > .viz-mark { filter: brightness(1.08); }
 .viz-table { font-size: 12px; }
 .viz-table td, .viz-table th { padding: 4px 8px; }
 
+/* download menu + folder card */
+.dlm{position:relative;margin-left:auto}.dlpan{position:absolute;right:0;top:100%;z-index:70;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:4px;min-width:190px;display:flex;flex-direction:column}
+.dlpan button{border:0;background:none;text-align:left;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--ink)}.dlpan button:hover{background:var(--band)}
+@media print{.dlm{display:none!important}}
 /* how-it's-calculated page */
 .calc-toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .calc-toc a { font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; }
@@ -270,7 +274,7 @@ function vReport(){if(!units.length)return `<div class="card empty"><h2>No data 
  else if(S.tab==='sup'){const rs=agg(us,u=>u.sup);body=`<div class="card"><h2>Top 10 suppliers</h2><div class="canvas"><canvas id="c1"></canvas></div></div><div class="card"><h2>Supplier wise <small class="note">click a row to see categories ordered</small></h2><div class="tbl-wrap">${HEAD('Supplier')}${rs.map(r=>{let h=rowHtml(r,`tg('s:${esc(r.k).replace(/'/g,"\\'")}')`,'');if(S.open['s:'+r.k])h+=agg(us.filter(u=>u.sup===r.k),u=>(u.rs||'?')+' › '+(u.rd||'?')+' › '+(u.rb||'?')).map(x=>rowHtml(x,'','sub')).join('');return h}).join('')}${totRow(us)}</tbody></table></div></div>`}
  else if(S.tab==='sd'){const rs=agg(us,DIMS[S.sd][1]);body=`<div class="card"><h2>${DIMS[S.sd][0]} wise</h2><div class="chips"><button class="chip ${S.sd==='rs'?'on':''}" onclick="S.sd='rs';render()">Section</button><button class="chip ${S.sd==='rd'?'on':''}" onclick="S.sd='rd';render()">Department</button><button class="chip ${S.sd==='rb'?'on':''}" onclick="S.sd='rb';render()">Division</button></div><div class="canvas"><canvas id="c1"></canvas></div><div class="tbl-wrap">${HEAD(DIMS[S.sd][0])}${rs.map(r=>rowHtml(r)).join('')}${totRow(us)}</tbody></table></div></div>`}
  else body=cmpHtml();
- return alert+`<header><div class="filters"><label><b>Season</b> ${sel('fs',sOpts(),f.season,"S.f.season=this.value;render()",['ALL','All seasons'])}</label><label><b>Section</b> ${sel('f1',uniq(units.map(u=>u.rs)).map(x=>[x,x]),f.rs,"S.f.rs=this.value;render()",['','All'])}</label><label><b>Department</b> ${sel('f2',uniq(units.map(u=>u.rd)).map(x=>[x,x]),f.rd,"S.f.rd=this.value;render()",['','All'])}</label><label><b>Division</b> ${sel('f3',uniq(units.map(u=>u.rb)).map(x=>[x,x]),f.rb,"S.f.rb=this.value;render()",['','All'])}</label></div></header><div class="note" style="text-align:center;margin-bottom:10px">Cut-off date: ${c?dd(c):'none – receipts counted up to latest GRC'} · PO data ${dd(S.meta.poAt)} · GRC data ${dd(S.meta.grcAt)} · GRC rows not matching any PO: ${fmt(orphan)} · Source: ${S.meta.src||'uploaded files'} <a class="link" href="#" onclick="refresh();return false">↻ Refresh</a>${S.syncErr?` · <span style="color:var(--bad)">${esc(S.syncErr)}</span>`:''}</div>
+ return alert+`<header><div class="filters"><label><b>Season</b> ${sel('fs',sOpts(),f.season,"S.f.season=this.value;render()",['ALL','All seasons'])}</label><label><b>Section</b> ${sel('f1',uniq(units.map(u=>u.rs)).map(x=>[x,x]),f.rs,"S.f.rs=this.value;render()",['','All'])}</label><label><b>Department</b> ${sel('f2',uniq(units.map(u=>u.rd)).map(x=>[x,x]),f.rd,"S.f.rd=this.value;render()",['','All'])}</label><label><b>Division</b> ${sel('f3',uniq(units.map(u=>u.rb)).map(x=>[x,x]),f.rb,"S.f.rb=this.value;render()",['','All'])}</label><span class="dlm"><button class="btn primary" onclick="dlMenu(event)">⬇ Download ▾</button><div class="dlpan hidden" id="dlpan"><button onclick="repExp('ppt')">PowerPoint (.pptx)</button><button onclick="repExp('pdf')">PDF (.pdf)</button><button onclick="repExp('xlsx')">Excel (.xlsx)</button></div></span></div></header><div class="note" style="text-align:center;margin-bottom:10px">Cut-off date: ${c?dd(c):'none – receipts counted up to latest GRC'} · PO data ${dd(S.meta.poAt)} · GRC data ${dd(S.meta.grcAt)} · GRC rows not matching any PO: ${fmt(orphan)} · Source: ${S.meta.src||'uploaded files'} <a class="link" href="#" onclick="refresh();return false">↻ Refresh</a>${S.dir.state==='need'?' · <a class="link" href="#" onclick="dirReconnect();return false">⚠ Reconnect grouping folder</a>':''}${S.syncErr?` · <span style="color:var(--bad)">${esc(S.syncErr)}</span>`:''}</div>
  <div class="tiles">${tile('Requirement',fmt(t.qty),`${t.n} orders · ${t.s} suppliers`)}${tile('Received',fmt(t.recv),pc(t.fill)+' of requirement')}${tile('Pending',fmt(t.pend),pc(1-t.fill)+' still to come')}${tile('Fill %',pc(t.fill),bar(t.fill))}${tile('Avg lead time',num(t.ld,1)+' d','order date → GRC')}${tile('Overdue pending',fmt(t.over),'past valid-to date')}</div>
  <div class="chips">${tab('name','Name wise')}${tab('sup','Supplier wise')}${tab('sd','Section / Department')}${tab('cmp','Season comparison')}</div>`+body}
 function tg(k){S.open[k]=!S.open[k];render()}
@@ -288,16 +292,45 @@ function drawCharts(){if(!window.Chart)return;Chart.defaults.font.family='Cambri
 function vGrouping(){const un=unmapped(),dl=(id,a)=>`<datalist id="${id}">${uniq(a).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const all=[...GM.values()],names=uniq([...NM.values()]);
  return `${dl('dl-rs',all.map(g=>g.rs))}${dl('dl-rd',all.map(g=>g.rd))}${dl('dl-rb',all.map(g=>g.rb))}${dl('dl-n',names)}
- <div class="card"><h2>New groupings found in PO <small class="note">highlighted rows are not in the existing grouping – fill and add</small></h2>${un.g.length?`<div class="tbl-wrap"><table><thead><tr><th>Section</th><th>Department</th><th>Brand</th><th class="num">Qty</th><th>Rev Section</th><th>Rev Department</th><th>Rev Brand</th><th></th></tr></thead><tbody>${un.g.map((r,i)=>`<tr class="row-new"><td>${esc(r.sec)}</td><td>${esc(r.dep)}</td><td>${esc(r.br)}</td><td class="num">${fmt(r.qty)}</td><td><input id="g${i}a" list="dl-rs"></td><td><input id="g${i}b" list="dl-rd"></td><td><input id="g${i}c" list="dl-rb"></td><td><button class="btn primary" onclick="addG(${i})">Add</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">All PO combinations are mapped ✔</p>'}</div>
+ ${dirCard()}<div class="card"><h2>New groupings found in PO <small class="note">highlighted rows are not in the existing grouping – fill and add</small></h2>${un.g.length?`<div class="tbl-wrap"><table><thead><tr><th>Section</th><th>Department</th><th>Brand</th><th class="num">Qty</th><th>Rev Section</th><th>Rev Department</th><th>Rev Brand</th><th></th></tr></thead><tbody>${un.g.map((r,i)=>`<tr class="row-new"><td>${esc(r.sec)}</td><td>${esc(r.dep)}</td><td>${esc(r.br)}</td><td class="num">${fmt(r.qty)}</td><td><input id="g${i}a" list="dl-rs"></td><td><input id="g${i}b" list="dl-rd"></td><td><input id="g${i}c" list="dl-rb"></td><td><button class="btn primary" onclick="addG(${i})">Add</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">All PO combinations are mapped ✔</p>'}</div>
  <div class="card"><h2>Names missing for Rev Section / Rev Department</h2>${un.n.length?`<table><thead><tr><th>Rev Section</th><th>Rev Department</th><th class="num">Qty</th><th>Name</th><th></th></tr></thead><tbody>${un.n.map((r,i)=>`<tr class="row-new"><td>${esc(r.rs)}</td><td>${esc(r.rd)}</td><td class="num">${fmt(r.qty)}</td><td><input id="n${i}" list="dl-n"></td><td><button class="btn primary" onclick="addN(${i})">Add</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">All departments have a Name ✔</p>'}</div>
  <div class="card"><h2>Existing grouping (${all.length}) <small class="note">added items are kept in this browser</small></h2><div class="tbl-tools"><input id="gq" placeholder="Search…" oninput="gfilter()"><span class="grow"></span><button class="btn" onclick="expGroup()">Export Grouping.xlsx</button></div><div class="tbl-wrap"><table id="gt"><thead><tr><th>Section</th><th>Department</th><th>Brand</th><th>Rev Section</th><th>Rev Department</th><th>Rev Brand</th><th>Name</th></tr></thead><tbody>${[...GM.entries()].map(([k,g])=>{const p=k.split('|');return `<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${esc(g.rs)}</td><td>${esc(g.rd)}</td><td>${esc(g.rb)}</td><td>${esc(NM.get(U(g.rs)+'|'+U(g.rd))||'')}</td></tr>`}).join('')}</tbody></table></div></div>`}
 function gfilter(){const q=U($('#gq').value);document.querySelectorAll('#gt tbody tr').forEach(r=>r.style.display=U(r.textContent).includes(q)?'':'none')}
-async function saveG(){await kvSet('gx',S.gx);await kvSet('nx',S.nx);build();render()}
+async function saveG(){await kvSet('gx',S.gx);await kvSet('nx',S.nx);await dirSave();build();render()}
+/* ---- grouping folder: every added grouping is written to a folder and read back automatically ---- */
+const gk3=g=>U(g[0])+'|'+U(g[1])+'|'+U(g[2]),nk2=n=>U(n[0])+'|'+U(n[1]);
+function mergeG(d){const hg=new Set(S.gx.map(gk3)),hn=new Set(S.nx.map(nk2));let c=0;
+ for(const g of d.gx||[])if(g&&g.length>=6&&!hg.has(gk3(g))){S.gx.push(g);hg.add(gk3(g));c++}
+ for(const n of d.nx||[])if(n&&n.length>=3&&!hn.has(nk2(n))){S.nx.push(n);hn.add(nk2(n));c++}return c}
+async function putF(name,data){const fh=await S.dir.h.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(data);await w.close()}
+async function dirSave(){if(!S.dir.h||S.dir.state!=='ok')return;
+ try{await putF('grouping_added.json',JSON.stringify({gx:S.gx,nx:S.nx,savedAt:new Date().toISOString()},null,1));maps();
+  await putF('Grouping_updated.xlsx',new Uint8Array(XLSX.write(groupBook(),{bookType:'xlsx',type:'array'})));S.dir.msg='Saved '+new Date().toLocaleTimeString('en-IN')}
+ catch(e){S.dir.state='need';S.dir.msg='Could not save: '+e.message}}
+async function dirLoad(){try{const fh=await S.dir.h.getFileHandle('grouping_added.json'),d=JSON.parse(await(await fh.getFile()).text());
+  if(mergeG(d)){await kvSet('gx',S.gx);await kvSet('nx',S.nx);S.dir.msg='Loaded groupings from folder'}}catch(e){}
+ await dirSave()}
+async function dirInit(){if(!window.showDirectoryPicker){S.dir.state='unsupported';return}
+ try{const h=await kvGet('dirHandle');if(!h)return;S.dir.h=h;
+  if(await h.queryPermission({mode:'readwrite'})==='granted'){S.dir.state='ok';await dirLoad()}else S.dir.state='need'}catch(e){S.dir.state=S.dir.h?'need':'none'}}
+async function dirPick(){try{const h=await showDirectoryPicker({mode:'readwrite',id:'otto-grouping'});S.dir.h=h;S.dir.state='ok';try{await kvSet('dirHandle',h)}catch(e){}await dirLoad();build();render()}
+ catch(e){if(e.name!=='AbortError')alert('Folder: '+e.message)}}
+async function dirReconnect(){if(!S.dir.h)return;try{if(await S.dir.h.requestPermission({mode:'readwrite'})==='granted'){S.dir.state='ok';await dirLoad();build();render()}}catch(e){alert('Folder: '+e.message)}}
+document.addEventListener('click',function once(){document.removeEventListener('click',once);if(S.dir.state==='need')dirReconnect()},true);
+function expGJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({gx:S.gx,nx:S.nx},null,1)]));a.download='grouping_added.json';a.click()}
+async function impGJson(el){const f=el.files[0];if(!f)return;try{const c=mergeG(JSON.parse(await f.text()));await saveG();alert(c+' grouping item(s) loaded')}catch(e){alert('Not a valid grouping file: '+e.message)}}
+function dirCard(){const d=S.dir;let st;
+ if(d.state==='unsupported')st='<span class="pill warn">This browser cannot save to a folder – use Chrome / Edge (groupings are still kept in this browser)</span>';
+ else if(d.state==='ok')st='<span class="pill good">Saving to folder: '+esc(d.h.name)+'</span> <span class="note">'+esc(d.msg||'')+'</span>';
+ else if(d.state==='need')st='<span class="pill warn">Folder "'+esc(d.h.name)+'" needs permission</span> <span class="note">'+esc(d.msg||'')+'</span>';
+ else st='<span class="pill muted">No folder chosen – groupings are kept in this browser only</span>';
+ return `<div class="card"><h2>Grouping folder <small class="note">every grouping you add is saved here and loaded back automatically next time</small></h2><div class="tbl-tools">${st}<span class="grow"></span>${d.state==='need'?'<button class="btn primary" onclick="dirReconnect()">Reconnect folder</button>':''}${d.state==='unsupported'?'':`<button class="btn ${d.h?'':'primary'}" onclick="dirPick()">${d.h?'Change folder':'Choose folder'}</button>`}<button class="btn" onclick="expGJson()">Download grouping file</button><label class="btn">Load grouping file<input type="file" accept=".json" hidden onchange="impGJson(this)"></label></div></div>`}
 function addG(i){const r=unmapped().g[i],v=['a','b','c'].map(x=>$('#g'+i+x).value.trim());if(v.some(x=>!x))return alert('Fill Rev Section, Rev Department and Rev Brand');S.gx.push([r.sec,r.dep,r.br,...v]);saveG()}
 function addN(i){const r=unmapped().n[i],v=$('#n'+i).value.trim();if(!v)return;S.nx.push([r.rs,r.rd,v]);saveG()}
-function expGroup(){const W=XLSX.utils.book_new(),X=new Set(S.gx.map(g=>U(g[0])+'|'+U(g[1])+'|'+U(g[2])));
+function groupBook(){const W=XLSX.utils.book_new(),X=new Set(S.gx.map(g=>U(g[0])+'|'+U(g[1])+'|'+U(g[2])));
  XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Section','Dept','Brand','Rev Sec','Rev Dept','Rev Brand','Name','New?'],...[...GM.entries()].map(([k,g])=>{const p=k.split('|');return[...p,g.rs,g.rd,g.rb,NM.get(U(g.rs)+'|'+U(g.rd))||'',X.has(k)?'NEW':'']})]),'Grouping');
- XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Rev Sec','Rev Dept','Name'],...[...NM.entries()].map(([k,n])=>[...k.split('|'),n])]),'Names');XLSX.writeFile(W,'Grouping_updated.xlsx')}
+ XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet([['Rev Sec','Rev Dept','Name'],...[...NM.entries()].map(([k,n])=>[...k.split('|'),n])]),'Names');return W}
+function expGroup(){XLSX.writeFile(groupBook(),'Grouping_updated.xlsx')}
 
 function vSeason(){const sc=seasonCodes();return `<div class="card"><h2>Seasons <small class="note">first 2 letters of DESIGN = season code · new codes are highlighted · cut-off date drives all calculations</small></h2><div class="tbl-tools"><span class="sbox"><input id="sq" placeholder="Search season (code / name / year / status)…" value="${esc(S.sq||'')}" oninput="sfilter()"><button class="x ${S.sq?'':'hidden'}" id="sqx" title="Clear" onclick="$('#sq').value='';sfilter();$('#sq').focus()">×</button></span><span class="cnt" id="sqc"></span></div><div class="tbl-wrap"><table id="st2"><thead><tr><th>Code</th><th class="num">PO qty</th><th>Latest order</th><th>Season name</th><th>Year</th><th>Cut-off date</th><th>Status</th></tr></thead><tbody>${sc.map(s=>{const d=S.seasons[s.c]||{},nw=!S.seasons[s.c];return `<tr class="${nw?'row-new':''}"><td><b>${s.c}</b></td><td class="num">${fmt(s.qty)}</td><td>${dd(s.d)}</td><td><input id="sn_${s.c}" value="${esc(d.name||'')}" placeholder="e.g. Summer" onchange="saveS('${s.c}')"></td><td><input id="sy_${s.c}" value="${esc(d.year||'')}" placeholder="2026" style="min-width:60px" onchange="saveS('${s.c}')"></td><td><input type="date" id="sc_${s.c}" value="${d.cut?new Date(d.cut-1e5).toISOString().slice(0,10):''}" onchange="saveS('${s.c}')"></td><td>${nw?'<span class="pill warn">New</span>':'<span class="pill good">Set</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
 async function saveS(c){const n=$('#sn_'+c).value.trim(),y=$('#sy_'+c).value.trim(),d=$('#sc_'+c).value;if(!n||!y){return}S.seasons[c]={name:n,year:y,cut:d?new Date(d+'T23:59:59').getTime():0};await kvSet('seasons',S.seasons);build();render()}
@@ -309,18 +342,36 @@ function vDownload(){if(!units.length)return `<div class="card empty">Upload dat
  <p><b>Columns</b></p><div class="cols">${COLS.map(c=>`<label><input type="checkbox" ${D.cols.includes(c[0])?'checked':''} onchange="tc(this,'${c[0]}')">${c[1]}</label>`).join('')}</div></div>
  <div class="card"><h2>2 · Download</h2><div class="dl"><button class="btn primary" onclick="exp('xlsx')">Excel (with workings)</button><button class="btn primary" onclick="exp('pdf')">PDF</button><button class="btn primary" onclick="exp('ppt')">PowerPoint</button></div><p class="note">Excel contains Summary (SUMIFS), Orders (VLOOKUP / SUMIFS mapping), PO, GRC, Grouping and Names sheets – the same working used in this report.</p></div>`}
 function vfilter(){const e=$('#vq');if(!e)return;S.vq=e.value;const q=U(e.value);document.querySelectorAll('.vals label').forEach(l=>l.style.display=U(l.textContent).includes(q)?'':'none')}
+function dlMenu(e){e.stopPropagation();document.querySelectorAll('.cb-pan').forEach(x=>x.classList.add('hidden'));$('#dlpan').classList.toggle('hidden')}
+document.addEventListener('click',()=>{const e=$('#dlpan');if(e)e.classList.add('hidden')});
+function repExp(t){const e=$('#dlpan');if(e)e.classList.add('hidden');if(!units.length)return alert('No data to download');exp(t,reportData())}
+function reportData(){const f=S.f,us=flt(f),sub=[f.season!=='ALL'?'Season: '+sl(f.season):'Season: All',f.rs&&'Section: '+f.rs,f.rd&&'Department: '+f.rd,f.rb&&'Division: '+f.rb].filter(Boolean).join('  |  ');
+ const tabs={name:'Name wise',sup:'Supplier wise',sd:DIMS[S.sd][0]+' wise',cmp:'Season comparison'},tn=tabs[S.tab],tag=tn.replace(/[^A-Za-z0-9]+/g,'_');let head,body,xrows,rows,sb=sub;
+ if(S.tab==='cmp'){const{a,b,d}=S.cmp,R=S.cmpRows||[],ch=(x,y)=>y?(x-y)/y:null;
+  head=[DIMS[d][0],sl(a)+' req',sl(b)+' req','Change',sl(a)+' recv',sl(b)+' recv','Fill '+sl(a),'Fill '+sl(b)];
+  xrows=R.map(r=>[r.k,r.a.qty,r.b.qty,ch(r.a.qty,r.b.qty),r.a.recv,r.b.recv,r.a.fill,r.b.fill]);
+  body=R.map(r=>{const c=ch(r.a.qty,r.b.qty);return[r.k,fmt(r.a.qty),fmt(r.b.qty),c==null?'–':(c>=0?'+':'')+(c*100).toFixed(1)+'%',fmt(r.a.recv),fmt(r.b.recv),pc(r.a.fill),pc(r.b.fill)]});
+  rows=R.map(r=>({k:r.k,qty:r.a.qty,recv:r.a.recv}));sb=sl(a)+' vs '+sl(b)+'  |  '+sub.replace(/^Season: [^|]*(\|\s*)?/,'')}
+ else{const kf=S.tab==='name'?u=>u.name:S.tab==='sup'?u=>u.sup:DIMS[S.sd][1],R=agg(us,kf),T=agg(us,()=>'Total')[0],all=T?R.concat([{...T,k:'Total'}]):R;
+  head=[S.tab==='name'?'Name':S.tab==='sup'?'Supplier':DIMS[S.sd][0],'Orders','Requirement','Received','Pending','Fill %','Avg lead (days)','Overdue pending'];
+  xrows=all.map(r=>[r.k,r.n,r.qty,r.recv,r.pend,r.fill,r.ld,r.over]);body=all.map(r=>[r.k,String(r.n),fmt(r.qty),fmt(r.recv),fmt(r.pend),pc(r.fill),num(r.ld,1),fmt(r.over)]);rows=R}
+ return{E:{head,body,rows},ttl:'Vendor Wise Inward Report – '+tn,sub:sb,tag,xrows}}
+function xlSimple(E,C){const pc2=new Set(C.tag==='Season_comparison'?[3,6,7]:[5]);
+ const aoa=[['Otto Clothing Pvt Ltd'],[C.ttl],[C.sub],[],E.head,...C.xrows.map(r=>r.map((v,i)=>pc2.has(i)&&v!=null?{v,t:'n',z:'0.0%'}:v))];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=E.head.map((h,i)=>({wch:i?Math.max(13,h.length+2):34}));
+ const W=XLSX.utils.book_new();XLSX.utils.book_append_sheet(W,ws,'Report');XLSX.writeFile(W,'Vendor_Wise_Inward_Report_'+C.tag+'.xlsx')}
 function tv(e,k){const v=S.D.vals;e.checked?v.push(k):S.D.vals=v.filter(x=>x!==k)}
 function tc(e,k){const v=S.D.cols;e.checked?v.push(k):S.D.cols=v.filter(x=>x!==k)}
 function exportTable(){const D=S.D,cs=COLS.filter(c=>D.cols.includes(c[0])),rows=dimRows().filter(r=>D.vals.includes(r.k));
  const val=(r,c)=>c==='fill'?pc(r.fill):c==='ld'?num(r.ld,1):fmt(r[c]);
  return{head:[DIMS[D.dim][0],...cs.map(c=>c[1])],body:rows.map(r=>[r.k,...cs.map(c=>val(r,c[0]))]),rows,cs}}
-function exp(t){try{const E=exportTable(),ttl='Vendor Wise Inward Report – '+DIMS[S.D.dim][0]+' wise'+(S.D.season==='ALL'?'':' – '+sl(S.D.season));
- if(t==='pdf'){const d=new jspdf.jsPDF('l','mm','a4');d.setFontSize(14);d.text('Otto Clothing Pvt Ltd – '+ttl,14,14);d.autoTable({head:[E.head],body:E.body,startY:20,headStyles:{fillColor:[248,165,26],textColor:[11,32,20]},styles:{fontSize:8}});d.save('Vendor_Wise_Inward_Report.pdf')}
- else if(t==='ppt'){const p=new PptxGenJS();p.layout='LAYOUT_WIDE';let s=p.addSlide();s.addText('Otto Clothing Pvt Ltd',{x:.5,y:2,w:12,fontSize:32,bold:true,color:'0B2014',fontFace:'Cambria'});s.addText(ttl,{x:.5,y:3,w:12,fontSize:20,color:'5F6B7A'});
+function exp(t,C){try{const E=C?C.E:exportTable(),ttl=C?C.ttl:'Vendor Wise Inward Report – '+DIMS[S.D.dim][0]+' wise'+(S.D.season==='ALL'?'':' – '+sl(S.D.season)),tg=C?'_'+C.tag:'';
+ if(t==='pdf'){const d=new jspdf.jsPDF('l','mm','a4');d.setFontSize(14);d.text('Otto Clothing Pvt Ltd – '+ttl,14,14);if(C){d.setFontSize(9);d.text(C.sub,14,19)}d.autoTable({head:[E.head],body:E.body,startY:C?24:20,headStyles:{fillColor:[248,165,26],textColor:[11,32,20]},styles:{fontSize:8}});d.save('Vendor_Wise_Inward_Report'+tg+'.pdf')}
+ else if(t==='ppt'){const p=new PptxGenJS();p.layout='LAYOUT_WIDE';let s=p.addSlide();s.addText('Otto Clothing Pvt Ltd',{x:.5,y:2,w:12,fontSize:32,bold:true,color:'0B2014',fontFace:'Cambria'});s.addText(ttl,{x:.5,y:3,w:12,fontSize:20,color:'5F6B7A'});if(C)s.addText(C.sub,{x:.5,y:3.8,w:12,fontSize:14,color:'5F6B7A'});
   s=p.addSlide();s.addText('Requirement vs Received',{x:.5,y:.3,fontSize:20,bold:true,color:'0B2014'});const top=E.rows.slice(0,12);s.addChart(p.charts.BAR,[{name:'Requirement',labels:top.map(r=>r.k),values:top.map(r=>Math.round(r.qty))},{name:'Received',labels:top.map(r=>r.k),values:top.map(r=>Math.round(r.recv))}],{x:.5,y:1,w:12,h:5.8,barDir:'col',chartColors:['E08A00','3A8A5C'],showLegend:true});
   for(let i=0;i<E.body.length;i+=12){s=p.addSlide();s.addText(ttl,{x:.5,y:.3,fontSize:18,bold:true,color:'0B2014'});s.addTable([E.head.map(h=>({text:h,options:{bold:true,fill:{color:'F8A51A'},color:'0B2014'}})),...E.body.slice(i,i+12)],{x:.5,y:1,w:12,fontSize:11,border:{type:'solid',color:'ECEEEF',pt:.5}})}
-  p.writeFile({fileName:'Vendor_Wise_Inward_Report.pptx'})}
- else xl(E)}catch(e){alert('Export failed: '+e.message)}}
+  p.writeFile({fileName:'Vendor_Wise_Inward_Report'+tg+'.pptx'}).catch(e=>alert('PowerPoint export failed: '+e.message))}
+ else if(C)xlSimple(E,C);else xl(E)}catch(e){alert('Export failed: '+e.message)}}
 function xl(E){const W=XLSX.utils.book_new(),D=S.D,add=(n,r)=>XLSX.utils.book_append_sheet(W,XLSX.utils.aoa_to_sheet(r,{cellDates:true}),n),dt=m=>new Date(m),
  key=(o,c,s,d,b)=>o+'|'+c+'|'+U(s)+'|'+U(d)+'|'+U(b),us=flt({season:D.season,rs:'',rd:'',rb:''}),n=us.length,col={name:'J',brand:'I',rs:'G',rd:'H'}[D.dim];
  const F=(f,v)=>({f,v,t:typeof v==='number'?'n':'s'});
@@ -363,7 +414,7 @@ async function syncSheets(){const sy=$('#sync');if(sy)sy.textContent='Reading Go
   S.po=P;S.grc=G;S.meta.poAt=S.meta.grcAt=Date.now();S.meta.src='Google Sheets';build();return true}
  catch(e){S.syncErr=e.message;return false}}
 
-S.sortSt={};
+S.sortSt={};S.dir={h:null,state:'none',msg:''};
 function cellV(td){const i=td.querySelector('input,select');return(i?i.value:td.textContent).trim()}
 function applySort(t,key){const st=S.sortSt[key];if(!st||!t.tBodies[0])return;const tb=t.tBodies[0],G=[],T=[];
  for(const r of[...tb.rows]){if(r.classList.contains('total'))T.push(r);else if(r.classList.contains('sub')&&G.length)G[G.length-1].push(r);else G.push([r])}
@@ -408,6 +459,6 @@ function backup(){const a=document.createElement('a');a.href=URL.createObjectURL
 async function restore(el){const f=el.files[0];if(!f)return;const d=JSON.parse(await f.text());for(const k of['po','grc','gx','nx','seasons','meta']){S[k]=d[k]||S[k];await kvSet(k,S[k])}build();render()}
 async function wipe(){if(!confirm('Delete all stored PO, GRC, added groupings and seasons?'))return;for(const k of['po','grc','gx','nx','seasons','meta']){S[k]=Array.isArray(S[k])?[]:{};await kvSet(k,S[k])}build();render()}
 (async()=>{for(const k of['po','grc','gx','nx','seasons','meta']){const v=await kvGet(k);if(v)S[k]=v}
- build();$('#rt').textContent='Loading from Google Sheets…';
+ await dirInit();build();$('#rt').textContent='Loading from Google Sheets…';
  const ok=await syncSheets();if(!ok&&!S.po.length){S.view='workflow'}else S.view='report';render()})();
 </script></body></html>
